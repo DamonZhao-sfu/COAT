@@ -1,0 +1,11 @@
+{
+  "baselines": [
+    {"name": "NoMemory", "operators": [], "static": true},
+    {"name": "ExpeL", "operators": ["V"], "static": true},
+    {"name": "MemP", "operators": ["V", "LLM"], "static": true},
+    {"name": "A-MEM", "operators": ["V", "G"], "static": true},
+    {"name": "ExpHarness", "operators": ["V", "R", "Rel"], "static": false},
+    {"name": "EXG", "operators": ["V", "G", "R"], "static": true},
+    {"name": "G-Memory", "operators": ["V", "G", "R", "LLM"], "static": true}
+  ]
+}

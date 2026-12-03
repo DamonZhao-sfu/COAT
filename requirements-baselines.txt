@@ -1,0 +1,5 @@
+botorch==0.17.2
+smac==2.4.1
+ConfigSpace==1.2.2
+scikit-learn>=1.5.0
+optuna>=4.2.1

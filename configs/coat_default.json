@@ -1,0 +1,41 @@
+{
+  "phase1_vae": {
+    "latent_dim": 32,
+    "beta_kl": 0.1,
+    "gamma_ord": 1.0,
+    "n_train": 1000000,
+    "n_val": 20000,
+    "epochs": 15,
+    "batch_size": 512,
+    "layers": 6,
+    "d_model": 128,
+    "heads": 8
+  },
+  "phase2_exploration": {
+    "budget": 50,
+    "n_sobol_init": 5,
+    "n_seed_init": 3,
+    "n_llm_init": 2,
+    "mini_batch_frac": 0.05,
+    "early_pruning_z": 1.96,
+    "pcn_chains": 10,
+    "pcn_steps": 100,
+    "ehvi_temperature": 0.05,
+    "acquisition": "qLogNEHVI"
+  },
+  "phase3_router": {
+    "k_folds": 5,
+    "tau_q": 0.02,
+    "tau_c": 0.10,
+    "lambda_min": 0.001,
+    "lambda_max": 31.6227766,
+    "families": ["linear", "rbf_kernel", "mlp", "random_forest", "lightgbm"]
+  },
+  "models": {
+    "agent": "Qwen/Qwen3.8-27B",
+    "embedding": "Qwen/Qwen3-Embedding-0.6B",
+    "colbert": "lightonai/GTE-ModernColBERT-v1",
+    "reranker": "Qwen/Qwen3-Reranker-0.6B",
+    "llm_proposer": "gpt-5.6-luna"
+  }
+}

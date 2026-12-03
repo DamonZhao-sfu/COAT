@@ -1,0 +1,10 @@
+{
+  "optimizers": [
+    {"name": "sobol", "pareto_guided": false, "noise_aware": false, "hv_guided": false, "latent_space": false},
+    {"name": "mo_tpe", "pareto_guided": true, "noise_aware": false, "hv_guided": false, "latent_space": false},
+    {"name": "smac3", "pareto_guided": true, "noise_aware": false, "hv_guided": false, "latent_space": false},
+    {"name": "discrete_gp_parego", "pareto_guided": true, "noise_aware": true, "hv_guided": false, "latent_space": false},
+    {"name": "discrete_gp_nehvi", "pareto_guided": true, "noise_aware": true, "hv_guided": true, "latent_space": false},
+    {"name": "coat", "pareto_guided": true, "noise_aware": true, "hv_guided": true, "latent_space": true}
+  ]
+}
