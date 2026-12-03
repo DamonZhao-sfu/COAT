@@ -39,31 +39,6 @@ COAT-VLDB-Artifact/
 - **Quick Smoke Test (CPU-Only)**:
   - Any modern CPU with >= 8 GB RAM (completes in ~1 minute with zero external GPUs or API keys)
 
-## Quick Start: Kick-the-Tires Smoke Test
-
-Verify the full codebase, grammar engine, Phase I VAE training & masked decoding, Phase II decoupled BO & baselines, Phase III 5-family ensemble router & offline replay calibration, and cross-dataset transfer on CPU:
-
-```bash
-bash scripts/smoke_test.sh
-```
-
-To run with a specific Python interpreter (e.g., an existing virtualenv):
-
-```bash
-COAT_PYTHON=/path/to/python bash scripts/smoke_test.sh
-```
-
-## Claims-to-Artifact Mapping
-
-| Paper Section | Figures / Tables | Script | Primary Output |
-| :--- | :--- | :--- | :--- |
-| §4 & Appendix B | Table 9 (VAE dim reconstruction) | `scripts/train_vae.sh` | `results/phase1_vae/vae_d32_metrics.json` |
-| §7.2 End-to-End Memory Systems | Fig. 7, Table 3, Table 13 | `scripts/exp1_memory_baselines.sh` | `results/exp1_memory_baselines/memory_baselines_summary.json` |
-| §7.3 Multi-Objective Plan Exploration | Figs. 8–9, Tables 4–5 | `scripts/exp2_plan_exploration.sh` | `results/exp2_plan_exploration/<dataset>/exploration_summary.json` |
-| §7.4 Dynamic Plan Selection | Tables 5–6, Fig. 14 | `scripts/exp3_dynamic_selection.sh` | `results/exp3_dynamic_selection/<dataset>/dynamic_selection_report.json` |
-| §7.5 & Appendices A–E Ablations | Fig. 4, Fig. 10, Fig. 11, Fig. 13, Tables 7–8, 10–12 | `scripts/exp4_ablations.sh` | `results/exp4_ablations/scienceworld/ablations_summary.json` |
-| §7.6 Cross-Dataset Transfer | Fig. 12 | `scripts/exp5_transfer.sh` | `results/exp5_transfer/<src>_to_<tgt>/transfer_summary.json` |
-
 ## Full Reproduction Guide
 
 ### 1. Environment Installation
@@ -148,18 +123,6 @@ Every script also supports `--smoke` (fast CPU end-to-end validation) and `--dry
 | `COAT_PROPOSER_URL` | `$COAT_VLLM_URL` | LLM Proposer API base URL |
 | `COAT_PROPOSER_MODEL` | `gpt-5.6-luna` | LLM Proposer model name |
 | `COAT_PROPOSER_API_KEY` | `$OPENAI_API_KEY` | API key for remote LLM Proposer |
-
-## Citation
-
-```bibtex
-@article{zhao2027coat,
-  title={COAT: Co-Optimizing Agent Trajectory Retrieval},
-  author={Zhao, Haikai and Miao, Zhengjie and Fang, Zhenman},
-  journal={Proceedings of the VLDB Endowment},
-  volume={20},
-  year={2027}
-}
-```
 
 ## License
 
