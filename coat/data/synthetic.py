@@ -34,8 +34,9 @@ class SmokeBenchmarkEnv:
         self,
         dataset: str,
         *,
-        n_train: int = 40,
-        n_test: int = 20,
+        n_train: int = 70,
+        n_dev: int = 20,
+        n_test: int = 10,
         emb_dim: int = 16,
         seed: int = 0,
     ):
@@ -44,13 +45,19 @@ class SmokeBenchmarkEnv:
         self.emb_dim = emb_dim
         self.rng = np.random.default_rng(seed + sum(ord(c) for c in dataset))
         self.train_ids = [f"{dataset}_train_{i:03d}" for i in range(n_train)]
+        self.dev_ids = [f"{dataset}_dev_{i:03d}" for i in range(n_dev)]
         self.test_ids = [f"{dataset}_test_{i:03d}" for i in range(n_test)]
-        self.all_ids = self.train_ids + self.test_ids
+        self.all_ids = self.train_ids + self.dev_ids + self.test_ids
         self.task_embs: dict[str, np.ndarray] = {}
         self.task_meta: dict[str, dict] = {}
         self.task_texts: dict[str, str] = {}
         domains = ("circuit", "biology", "chemistry", "navigation")
-        for idx, tid in enumerate(self.all_ids):
+        split_labels = (
+            ["train"] * len(self.train_ids)
+            + ["dev"] * len(self.dev_ids)
+            + ["test"] * len(self.test_ids)
+        )
+        for idx, (tid, split_name) in enumerate(zip(self.all_ids, split_labels)):
             dom_idx = idx % len(domains)
             vec = self.rng.normal(0.0, 0.35, size=emb_dim)
             vec[dom_idx * 4 : (dom_idx + 1) * 4] += 1.4
@@ -61,6 +68,7 @@ class SmokeBenchmarkEnv:
                 "domain": domains[dom_idx],
                 "difficulty": difficulty,
                 "idx": idx,
+                "split": split_name,
             }
             self.task_texts[tid] = (
                 f"{dataset} {domains[dom_idx]} task {idx} constraint precision step"
@@ -97,6 +105,7 @@ class SmokeBenchmarkEnv:
                 nbrs.append((sessions[j].item_id, max(sim, 0.1)))
             adj[s.item_id] = nbrs
         self.store = InMemoryTrajectoryStore(sessions, adj)
+        self.store_task_ids = set(self.train_ids)
 
     def evaluate_task(self, plan_config: dict | None, task_id: str) -> dict:
         meta = self.task_meta[task_id]
@@ -133,7 +142,7 @@ class SmokeBenchmarkEnv:
             query_emb=emb,
             env=self.dataset,
             exclude_task_id=meta["idx"] + 1
-            if meta["idx"] < len(self.train_ids)
+            if meta["split"] == "train"
             else None,
         )
         plan = PC.plan_of(plan_config)

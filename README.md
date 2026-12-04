@@ -15,7 +15,7 @@ COAT-VLDB-Artifact/
 │   ├── router/           # Phase III: Near-frontier relaxation, 5-family ensemble, OOF scale & lambda replay
 │   ├── store/            # Unified PostgreSQL 16 + pgvector + TriDB executor, rerankers, agent evaluator
 │   ├── baselines/        # Experience-memory baselines (NoMemory, ExpeL, Mem^p, A-MEM, ExpHarness, EXG, G-Memory)
-│   ├── data/             # Benchmark ingestion, 80/20 splitting, and deterministic smoke simulator
+│   ├── data/             # Benchmark ingestion, 70/20/10 TRAIN/DEV/TEST splitting, and smoke simulator
 │   └── experiments/      # Unified CLI entry points for Experiments 1-5 and ablations
 ├── configs/              # Benchmark specs, COAT hyperparameters, baseline configs
 ├── sql/                  # PostgreSQL 16 + pgvector + TriDB DDL and indexes

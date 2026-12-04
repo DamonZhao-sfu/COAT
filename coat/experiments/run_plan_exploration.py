@@ -99,9 +99,15 @@ def main() -> None:
 
     budget = 8 if args.mode == "smoke" else args.budget
     env = load_benchmark_runtime(
-        args.dataset, args.mode, rt, n_train_smoke=20, n_test_smoke=10, seed=args.seed
+        args.dataset,
+        args.mode,
+        rt,
+        n_train_smoke=70,
+        n_dev_smoke=20,
+        n_test_smoke=10,
+        seed=args.seed,
     )
-    train_ids, test_ids = env.train_ids, env.test_ids
+    dev_ids, test_ids = env.dev_ids, env.test_ids
     eval_fn = env.evaluate_task
 
     ckpt_path = args.vae_ckpt
@@ -135,8 +141,11 @@ def main() -> None:
         "dataset": args.dataset,
         "mode": args.mode,
         "budget": budget,
+        "split_sizes": env.split_sizes(),
         "methods": {},
     }
+    method_dev_obs = {}
+    method_test_by_key = {}
     for m in args.methods:
         if m == "coat":
             ecfg = ExplorationConfig(
@@ -157,16 +166,16 @@ def main() -> None:
                 seed=args.seed,
                 mini_batch_frac=0.25 if args.mode == "smoke" else 0.05,
             )
-            res = run_coat_exploration(codec, train_ids, eval_fn, ecfg)
+            res = run_coat_exploration(codec, dev_ids, eval_fn, ecfg)
         elif m == "sobol":
-            res = run_sobol_baseline(train_ids, eval_fn, budget=budget, seed=args.seed)
+            res = run_sobol_baseline(dev_ids, eval_fn, budget=budget, seed=args.seed)
         elif m == "mo_tpe":
-            res = run_motpe_baseline(train_ids, eval_fn, budget=budget, seed=args.seed)
+            res = run_motpe_baseline(dev_ids, eval_fn, budget=budget, seed=args.seed)
         elif m == "smac3":
-            res = run_smac3_baseline(train_ids, eval_fn, budget=budget, seed=args.seed)
+            res = run_smac3_baseline(dev_ids, eval_fn, budget=budget, seed=args.seed)
         elif m == "discrete_gp_parego":
             res = run_discrete_gp_baseline(
-                train_ids,
+                dev_ids,
                 eval_fn,
                 acquisition="qlognparego",
                 budget=budget,
@@ -175,7 +184,7 @@ def main() -> None:
             )
         elif m == "discrete_gp_nehvi":
             res = run_discrete_gp_baseline(
-                train_ids,
+                dev_ids,
                 eval_fn,
                 acquisition="qlognehvi",
                 budget=budget,
@@ -186,15 +195,44 @@ def main() -> None:
             raise ValueError(f"unsupported method: {m}")
 
         test_pts = _evaluate_frontier_on_test(res["observations"], test_ids, eval_fn)
+        method_dev_obs[m] = res["observations"]
+        method_test_by_key[m] = {pt["key"]: pt for pt in test_pts}
         summary["methods"][m] = {
             "final_nhv": res["final_nhv"],
             "cum_exec_tokens_m": res["cum_exec_tokens_m"],
             "nhv_curve": res["nhv_curve"],
-            "train_observations": _serialize_obs(res["observations"]),
+            "dev_observations": _serialize_obs(res["observations"]),
             "test_pareto_tokens": _pareto_2d(test_pts, "t"),
             "test_pareto_latency": _pareto_2d(test_pts, "l"),
             "wall_seconds": res["wall_seconds"],
         }
+
+    if "sobol" in method_dev_obs:
+        sobol_comp = [o for o in method_dev_obs["sobol"] if o.complete] or method_dev_obs["sobol"]
+        sobol_peak_dev_q = max(o.q for o in sobol_comp)
+        matched = {}
+        for pct in (100, 95, 90):
+            q_goal = sobol_peak_dev_q * (pct / 100.0)
+            per_method = {}
+            for m, obs_list in method_dev_obs.items():
+                comp = [o for o in obs_list if o.complete] or obs_list
+                feas = [o for o in comp if o.q >= q_goal - 1e-12] or [
+                    max(comp, key=lambda o: o.q)
+                ]
+                pick = min(feas, key=lambda o: o.t + o.l * 1000.0)
+                tpt = method_test_by_key[m][PC.key_v2(pick.config)]
+                per_method[m] = {
+                    "plan": tpt["plan"],
+                    "dev_q": round(pick.q, 4),
+                    "test_q": tpt["q"],
+                    "test_tokens": tpt["t"],
+                    "test_latency_s": tpt["l"],
+                }
+            matched[f"{pct}%"] = {
+                "dev_q_goal": round(q_goal, 4),
+                "methods": per_method,
+            }
+        summary["matched_quality_test"] = matched
 
     out_file = out_dir / "exploration_summary.json"
     out_file.write_text(json.dumps(summary, indent=2), encoding="utf-8")

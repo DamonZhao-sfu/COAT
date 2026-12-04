@@ -55,7 +55,7 @@ class TriDBStore:
                     """
                     SELECT id, id, description, 1.0 - (emb <=> %s::vector) AS sim
                     FROM task
-                    WHERE env = %s AND held_out = FALSE AND (%s::int IS NULL OR id <> %s::int)
+                    WHERE env = %s AND split = 'train' AND held_out = FALSE AND (%s::int IS NULL OR id <> %s::int)
                     ORDER BY emb <=> %s::vector
                     LIMIT %s
                     """,
@@ -92,7 +92,7 @@ class TriDBStore:
                 FROM step st
                 JOIN session s ON s.id = st.session_id
                 JOIN task t ON t.id = s.task_id
-                WHERE t.env = %s AND t.held_out = FALSE AND (%s::int IS NULL OR t.id <> %s::int)
+                WHERE t.env = %s AND t.split = 'train' AND t.held_out = FALSE AND (%s::int IS NULL OR t.id <> %s::int)
                 ORDER BY st.emb <=> %s::vector
                 LIMIT %s
                 """,
@@ -135,9 +135,10 @@ class TriDBStore:
         with self._connect() as conn, conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT id, task_id, success, n_steps, final_score, summary, initial_observation
-                FROM session
-                WHERE task_id = ANY(%s)
+                SELECT s.id, s.task_id, s.success, s.n_steps, s.final_score, s.summary, s.initial_observation
+                FROM session s
+                JOIN task t ON t.id = s.task_id
+                WHERE s.task_id = ANY(%s) AND t.split = 'train' AND t.held_out = FALSE
                 """,
                 (task_ids,),
             )
@@ -193,7 +194,12 @@ class TriDBStore:
                 if not next_ids:
                     break
                 cur.execute(
-                    "SELECT id, task_id, success, n_steps, final_score, summary FROM session WHERE id = ANY(%s)",
+                    """
+                    SELECT s.id, s.task_id, s.success, s.n_steps, s.final_score, s.summary
+                    FROM session s
+                    JOIN task t ON t.id = s.task_id
+                    WHERE s.id = ANY(%s) AND t.split = 'train' AND t.held_out = FALSE
+                    """,
                     (next_ids,),
                 )
                 fetched = cur.fetchall()

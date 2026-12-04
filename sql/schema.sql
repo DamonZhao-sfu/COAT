@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS task (
     id INTEGER PRIMARY KEY,
     key TEXT UNIQUE NOT NULL,
     env TEXT NOT NULL,
-    split TEXT,
+    split TEXT CHECK (split IN ('train', 'dev', 'test')),
     task_type TEXT,
     topic TEXT,
     object TEXT,
@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS load_meta (
 CREATE INDEX IF NOT EXISTS session_task_idx ON session (task_id);
 CREATE INDEX IF NOT EXISTS step_session_idx ON step (session_id, ord);
 CREATE INDEX IF NOT EXISTS task_env_type_idx ON task (env, task_type);
+CREATE INDEX IF NOT EXISTS task_env_split_idx ON task (env, split, held_out);
 CREATE INDEX IF NOT EXISTS task_hnsw_idx ON task USING hnsw (emb vector_cosine_ops);
 CREATE INDEX IF NOT EXISTS session_hnsw_idx ON session USING hnsw (emb vector_cosine_ops);
 CREATE INDEX IF NOT EXISTS step_hnsw_idx ON step USING hnsw (emb vector_cosine_ops);

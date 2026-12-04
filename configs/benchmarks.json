@@ -1,8 +1,10 @@
 {
   "alfworld": {
     "tasks": 3992,
-    "train": 3194,
-    "test": 798,
+    "train": 2794,
+    "dev": 798,
+    "test": 400,
+    "split_ratios": {"train": 0.7, "dev": 0.2, "test": 0.1},
     "stored_steps_avg": 9.0,
     "step_limit": 30,
     "quality_metric": "Success rate",
@@ -11,8 +13,10 @@
   },
   "scienceworld": {
     "tasks": 2276,
-    "train": 1821,
-    "test": 455,
+    "train": 1593,
+    "dev": 455,
+    "test": 228,
+    "split_ratios": {"train": 0.7, "dev": 0.2, "test": 0.1},
     "stored_steps_avg": 46.7,
     "step_limit": 30,
     "quality_metric": "Score / 100",
@@ -21,8 +25,10 @@
   },
   "webshop": {
     "tasks": 4130,
-    "train": 3304,
-    "test": 826,
+    "train": 2891,
+    "dev": 826,
+    "test": 413,
+    "split_ratios": {"train": 0.7, "dev": 0.2, "test": 0.1},
     "stored_steps_avg": 5.1,
     "step_limit": 10,
     "quality_metric": "Match reward",

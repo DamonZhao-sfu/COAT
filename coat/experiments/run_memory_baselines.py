@@ -48,7 +48,13 @@ def main() -> None:
 
     for ds in args.datasets:
         brt = load_benchmark_runtime(
-            ds, args.mode, rt, n_train_smoke=24, n_test_smoke=12, seed=args.seed
+            ds,
+            args.mode,
+            rt,
+            n_train_smoke=70,
+            n_dev_smoke=20,
+            n_test_smoke=10,
+            seed=args.seed,
         )
         ds_res = {}
         for name, plan_cfg in baselines.items():

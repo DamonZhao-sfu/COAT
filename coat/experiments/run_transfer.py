@@ -55,14 +55,21 @@ def main() -> None:
     src_budget = 6 if args.mode == "smoke" else 50
     extra = 4 if args.mode == "smoke" else args.extra_evals
     src_env = load_benchmark_runtime(
-        args.source, args.mode, rt, n_train_smoke=16, n_test_smoke=10, seed=args.seed
+        args.source,
+        args.mode,
+        rt,
+        n_train_smoke=56,
+        n_dev_smoke=16,
+        n_test_smoke=8,
+        seed=args.seed,
     )
     tgt_env = load_benchmark_runtime(
         args.target,
         args.mode,
         rt,
-        n_train_smoke=16,
-        n_test_smoke=10,
+        n_train_smoke=56,
+        n_dev_smoke=16,
+        n_test_smoke=8,
         seed=args.seed + 1,
     )
 
@@ -108,30 +115,34 @@ def main() -> None:
 
     src_res = run_coat_exploration(
         codec,
-        src_env.train_ids,
+        src_env.dev_ids,
         src_env.evaluate_task,
         ExplorationConfig(dataset=args.source, budget=src_budget, **common_kw),
     )
     src_front = _extract_pareto_configs(src_res["observations"])
 
-    zero_shot_obs = []
-    for cfg in src_front:
-        obs, _, _ = evaluate_plan_with_pruning(
-            cfg,
-            tgt_env.test_ids,
-            tgt_env.evaluate_task,
-            [],
-            None,
-            use_reuse=False,
-            use_early_pruning=False,
-            mini_batch_frac=1.0,
-            channel="zero_shot",
-        )
-        zero_shot_obs.append(obs)
+    def _eval_configs_on_test(configs: list[dict], tag: str):
+        obs_list = []
+        for cfg in configs:
+            obs, _, _ = evaluate_plan_with_pruning(
+                cfg,
+                tgt_env.test_ids,
+                tgt_env.evaluate_task,
+                [],
+                None,
+                use_reuse=False,
+                use_early_pruning=False,
+                mini_batch_frac=1.0,
+                channel=tag,
+            )
+            obs_list.append(obs)
+        return obs_list
+
+    zero_shot_obs = _eval_configs_on_test(src_front, "zero_shot")
 
     transfer_plus = run_coat_exploration(
         codec,
-        tgt_env.train_ids,
+        tgt_env.dev_ids,
         tgt_env.evaluate_task,
         ExplorationConfig(
             dataset=args.target,
@@ -140,22 +151,33 @@ def main() -> None:
             **common_kw,
         ),
     )
+    transfer_plus_front = _extract_pareto_configs(transfer_plus["observations"])
+    transfer_plus_test_obs = _eval_configs_on_test(
+        transfer_plus_front, "transfer_plus_test"
+    )
+
     scratch = run_coat_exploration(
         codec,
-        tgt_env.train_ids,
+        tgt_env.dev_ids,
         tgt_env.evaluate_task,
         ExplorationConfig(
             dataset=args.target, budget=len(src_front) + extra, **common_kw
         ),
     )
+    scratch_front = _extract_pareto_configs(scratch["observations"])
+    scratch_test_obs = _eval_configs_on_test(scratch_front, "from_scratch_test")
 
     report = {
         "source": args.source,
         "target": args.target,
+        "source_splits": src_env.split_sizes(),
+        "target_splits": tgt_env.split_sizes(),
         "transferred_plans": len(src_front),
         "zero_shot_test_nhv": round(normalized_hv(zero_shot_obs), 4),
-        "transfer_plus_nhv": transfer_plus["final_nhv"],
-        "from_scratch_nhv": scratch["final_nhv"],
+        "transfer_plus_dev_nhv": transfer_plus["final_nhv"],
+        "transfer_plus_test_nhv": round(normalized_hv(transfer_plus_test_obs), 4),
+        "from_scratch_dev_nhv": scratch["final_nhv"],
+        "from_scratch_test_nhv": round(normalized_hv(scratch_test_obs), 4),
     }
     out_file = out_dir / "transfer_summary.json"
     out_file.write_text(json.dumps(report, indent=2), encoding="utf-8")

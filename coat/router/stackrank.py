@@ -756,7 +756,7 @@ def _pred_tree(mdl, X: np.ndarray, is_cls: bool) -> np.ndarray:
 
 
 def fit_predict_stackrank_v2(
-    train_ids: list[str],
+    dev_ids: list[str],
     union: list[str],
     te: list[str],
     cands: list[str],
@@ -773,11 +773,12 @@ def fit_predict_stackrank_v2(
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict]:
     from sklearn.decomposition import PCA
 
-    assert len(set(train_ids) & set(te)) == 0, "TEST leakage into TRAIN!"
+    assert len(set(dev_ids) & set(te)) == 0, "TEST leakage into DEV!"
+    assert len(set(union) & set(te)) == 0, "TEST leakage into DEV union!"
     t_fit0 = time.perf_counter()
 
-    all_train_q = sorted(set(train_ids) | set(union))
-    q2i = {t: i for i, t in enumerate(all_train_q)}
+    all_dev_q = sorted(set(dev_ids) | set(union))
+    q2i = {t: i for i, t in enumerate(all_dev_q)}
     all_p = sorted(cf.keys())
     p2i = {k: i for i, k in enumerate(all_p)}
     n_plans = len(all_p)
@@ -787,12 +788,12 @@ def fit_predict_stackrank_v2(
         pf = rec["probe_feat"] if "probe_feat" in rec else probe_feat_fn(rec)
         return np.concatenate([tf, pf])
 
-    E_tr_all = np.array([recs[t]["emb"] for t in all_train_q], dtype=np.float64)
+    E_tr_all = np.array([recs[t]["emb"] for t in all_dev_q], dtype=np.float64)
     En_tr_all = E_tr_all / np.maximum(
         np.linalg.norm(E_tr_all, axis=1, keepdims=True), 1e-12
     )
     Q_ex_tr_all = np.array(
-        [_extra_feat(recs[t]) for t in all_train_q], dtype=np.float64
+        [_extra_feat(recs[t]) for t in all_dev_q], dtype=np.float64
     )
     P_mat = np.array([cf[k] for k in all_p], dtype=np.float64)
     Kp_tan = _tanimoto_matrix(P_mat, P_mat)

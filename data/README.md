@@ -2,11 +2,16 @@
 
 ## 1. Benchmark Inventory (Paper Table 2)
 
-| Benchmark | Total Tasks | TRAIN (80%) | TEST (20%) | Avg. Stored Steps | Eval Step Limit | Quality Metric ($Q$) |
-| :--- | ---: | ---: | ---: | ---: | ---: | :--- |
-| **ALFWorld** | 3,992 | 3,194 | 798 | 9.0 | 30 | Success rate $\in [0, 1]$ |
-| **ScienceWorld** | 2,276 | 1,821 | 455 | 46.7 | 30 | Score / 100 $\in [0, 1]$ |
-| **WebShop** | 4,130 | 3,304 | 826 | 5.1 | 10 | Match reward $\in [0, 1]$ |
+| Benchmark | Total Tasks | TRAIN (70%) | DEV (20%) | TEST (10%) | Avg. Stored Steps | Eval Step Limit | Quality Metric ($Q$) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| **ALFWorld** | 3,992 | 2,794 | 798 | 400 | 9.0 | 30 | Success rate $\in [0, 1]$ |
+| **ScienceWorld** | 2,276 | 1,593 | 455 | 228 | 46.7 | 30 | Score / 100 $\in [0, 1]$ |
+| **WebShop** | 4,130 | 2,891 | 826 | 413 | 5.1 | 10 | Match reward $\in [0, 1]$ |
+
+Each benchmark is partitioned into three strictly disjoint pools with distinct roles:
+- **TRAIN (70%)**: Populates the unified experience store (`task`, `session`, `step`, `hub`, `edge_prop`) exclusively.
+- **DEV (20%)**: Used for offline Phase II plan exploration (all optimizers and ablations) and Phase III predictor training / $\lambda^*$ calibration.
+- **TEST (10%)**: Strictly held out for final online deployment evaluation.
 
 ## 2. Official Download Links
 
@@ -53,7 +58,7 @@ Generates deterministic `splits.json`, `embeddings.npz`, and `manifest.json` und
    ```bash
    bash scripts/prepare_data.sh --full
    ```
-3. Only the 80% TRAIN trajectories are indexed into `task`, `session`, `step`, `hub`, and `edge_prop`; the 20% TEST tasks are marked `held_out = TRUE` and strictly excluded from retrieval and training.
+3. Only the 70% TRAIN trajectories (`split = 'train'`, `held_out = FALSE`) are indexed into the experience store (`task`, `session`, `step`, `hub`, and `edge_prop`); both the 20% DEV tasks (`split = 'dev'`, `held_out = TRUE`) and the 10% TEST tasks (`split = 'test'`, `held_out = TRUE`) are strictly excluded from experience-store retrieval. Offline Phase II exploration and Phase III calibration run exclusively on DEV, and final online deployment metrics are evaluated on held-out TEST.
 
 ## 4. Schema Summary (`sql/schema.sql`)
 

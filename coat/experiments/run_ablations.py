@@ -17,7 +17,44 @@ from coat.optimizer.engine import ExplorationConfig, run_coat_exploration
 from coat.optimizer.latent_gp import fit_latent_gp
 from coat.optimizer.pruning import stage1_pruning_funnel
 from coat.optimizer.structure_gp import FeatureCodec, fit_structure_gp
+from coat.router.pruning import strict_front_2d
 from coat.vae.train import train_plan_vae
+
+
+def _pareto_2d(rows: list[dict], cost_key: str) -> list[dict]:
+    front = []
+    best_q = -1e9
+    for r in sorted(rows, key=lambda x: (x[cost_key], -x["q"])):
+        if r["q"] > best_q + 1e-9:
+            front.append(r)
+            best_q = r["q"]
+    return front
+
+
+def _evaluate_dev_frontier_on_test(observations, test_ids, eval_fn) -> dict:
+    comp = [o for o in observations if o.complete] or list(observations)
+    q = np.array([o.q for o in comp], dtype=float)
+    t = np.array([o.t for o in comp], dtype=float)
+    l = np.array([o.l for o in comp], dtype=float)
+    front_idx = sorted(set(strict_front_2d(q, t)) | set(strict_front_2d(q, l)))
+    pts = []
+    for i in front_idx:
+        cfg = comp[i].config
+        recs = [eval_fn(cfg, tid) for tid in test_ids]
+        pts.append(
+            {
+                "key": PC.key_v2(cfg),
+                "plan": PC.describe(cfg),
+                "q": round(float(np.mean([r["quality"] for r in recs])), 4),
+                "t": round(float(np.mean([r["tokens"] for r in recs])), 1),
+                "l": round(float(np.mean([r["latency_s"] for r in recs])), 2),
+            }
+        )
+    return {
+        "test_best_q": round(max((p["q"] for p in pts), default=0.0), 4),
+        "test_pareto_tokens": _pareto_2d(pts, "t"),
+        "test_pareto_latency": _pareto_2d(pts, "l"),
+    }
 
 
 def main() -> None:
@@ -41,7 +78,13 @@ def main() -> None:
 
     budget = 7 if args.mode == "smoke" else 50
     env = load_benchmark_runtime(
-        args.dataset, args.mode, rt, n_train_smoke=20, n_test_smoke=10, seed=args.seed
+        args.dataset,
+        args.mode,
+        rt,
+        n_train_smoke=70,
+        n_dev_smoke=20,
+        n_test_smoke=10,
+        seed=args.seed,
     )
 
     vae_dims = (8, 16) if args.mode == "smoke" else (8, 16, 32, 64)
@@ -108,26 +151,34 @@ def main() -> None:
     arm_results = {}
     full_obs = None
     for name, ecfg in arms.items():
-        res = run_coat_exploration(codec, env.train_ids, env.evaluate_task, ecfg)
+        res = run_coat_exploration(codec, env.dev_ids, env.evaluate_task, ecfg)
         if name == "joint_coat":
             full_obs = res["observations"]
+        test_summary = _evaluate_dev_frontier_on_test(
+            res["observations"], env.test_ids, env.evaluate_task
+        )
         arm_results[name] = {
             "final_nhv": res["final_nhv"],
             "cum_exec_tokens_m": res["cum_exec_tokens_m"],
             "channel_counts": res["channel_counts"],
             "pruning": res["pruning"],
+            **test_summary,
         }
 
     llm_dec = run_llm_decoder_baseline(
-        env.train_ids,
+        env.dev_ids,
         env.evaluate_task,
         dataset=args.dataset,
         budget=budget,
         seed=args.seed,
     )
+    llm_test = _evaluate_dev_frontier_on_test(
+        llm_dec["observations"], env.test_ids, env.evaluate_task
+    )
     arm_results["llm_decoder"] = {
         "final_nhv": llm_dec["final_nhv"],
         "cum_exec_tokens_m": llm_dec["cum_exec_tokens_m"],
+        **llm_test,
     }
 
     fcodec = FeatureCodec(codec.space, PC.plan_of)
@@ -153,6 +204,7 @@ def main() -> None:
 
     report = {
         "dataset": args.dataset,
+        "split_sizes": env.split_sizes(),
         "stage1_pruning_funnel": stage1_pruning_funnel(
             max_ops=5 if args.mode == "smoke" else None
         ),

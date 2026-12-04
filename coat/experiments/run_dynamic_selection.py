@@ -46,19 +46,25 @@ def main() -> None:
     k_folds = 3 if args.mode == "smoke" else args.k_folds
 
     env = load_benchmark_runtime(
-        args.dataset, args.mode, rt, n_train_smoke=25, n_test_smoke=15, seed=args.seed
+        args.dataset,
+        args.mode,
+        rt,
+        n_train_smoke=70,
+        n_dev_smoke=20,
+        n_test_smoke=10,
+        seed=args.seed,
     )
-    n_train = len(env.train_ids)
+    n_dev = len(env.dev_ids)
     space = PC.SpaceV2()
     candidate_cfgs = space.sample(n_cands, seed=args.seed + 7)
 
     observations = []
-    obs_q = np.zeros((n_train, len(candidate_cfgs)), dtype=float)
-    obs_t = np.zeros((n_train, len(candidate_cfgs)), dtype=float)
-    obs_l = np.zeros((n_train, len(candidate_cfgs)), dtype=float)
+    obs_q = np.zeros((n_dev, len(candidate_cfgs)), dtype=float)
+    obs_t = np.zeros((n_dev, len(candidate_cfgs)), dtype=float)
+    obs_l = np.zeros((n_dev, len(candidate_cfgs)), dtype=float)
 
     for ci, cfg in enumerate(candidate_cfgs):
-        for qi, tid in enumerate(env.train_ids):
+        for qi, tid in enumerate(env.dev_ids):
             rec = env.evaluate_task(cfg, tid)
             obs_q[qi, ci] = rec["quality"]
             obs_t[qi, ci] = rec["tokens"]
@@ -69,9 +75,15 @@ def main() -> None:
                 q=float(obs_q[:, ci].mean()),
                 t=float(obs_t[:, ci].mean()),
                 l=float(obs_l[:, ci].mean()),
-                q_se=float(obs_q[:, ci].std(ddof=1) / np.sqrt(n_train)),
-                t_se=float(np.log(obs_t[:, ci]).std(ddof=1) / np.sqrt(n_train)),
-                l_se=float(np.log(obs_l[:, ci]).std(ddof=1) / np.sqrt(n_train)),
+                q_se=float(obs_q[:, ci].std(ddof=1) / np.sqrt(n_dev))
+                if n_dev > 1
+                else 0.0,
+                t_se=float(np.log(obs_t[:, ci]).std(ddof=1) / np.sqrt(n_dev))
+                if n_dev > 1
+                else 0.0,
+                l_se=float(np.log(obs_l[:, ci]).std(ddof=1) / np.sqrt(n_dev))
+                if n_dev > 1
+                else 0.0,
             )
         )
 
@@ -81,10 +93,10 @@ def main() -> None:
     ret_idx = [observations.index(r) for r in retained]
     ret_cfgs = [r.config for r in retained]
     p_feats = np.array([plan_features(PC.plan_of(c)) for c in ret_cfgs], dtype=float)
-    q_embs_train = np.array([env.task_embs[tid] for tid in env.train_ids], dtype=float)
+    q_embs_dev = np.array([env.task_embs[tid] for tid in env.dev_ids], dtype=float)
     q_embs_test = np.array([env.task_embs[tid] for tid in env.test_ids], dtype=float)
 
-    y_train = np.stack(
+    y_dev = np.stack(
         [obs_q[:, ret_idx], np.log(obs_t[:, ret_idx]), np.log(obs_l[:, ret_idx])],
         axis=-1,
     )
@@ -93,7 +105,7 @@ def main() -> None:
     predictor = SharedEnsemblePredictor(
         families=FAMILIES, k_folds=k_folds, seed=args.seed, fast=(args.mode == "smoke")
     )
-    oof_pred = predictor.fit(p_feats, q_embs_train, y_train, env.train_ids)
+    oof_pred = predictor.fit(p_feats, q_embs_dev, y_dev, env.dev_ids)
     scales = compute_utility_scales(oof_pred, cand_se)
     sweep = offline_replay_sweep(
         oof_pred,
@@ -104,10 +116,10 @@ def main() -> None:
         DEFAULT_LAMBDA_GRID,
     )
 
-    peak_train_q = float(np.max(obs_q[:, ret_idx].mean(axis=0)))
+    peak_dev_q = float(np.max(obs_q[:, ret_idx].mean(axis=0)))
     goals = {}
     for pct in (100, 95, 90):
-        q_target = peak_train_q * (pct / 100.0)
+        q_target = peak_dev_q * (pct / 100.0)
         cal = calibrate_lambda(sweep, q_target)
         router = DynamicPlanRouter(ret_cfgs, p_feats, predictor, scales, cal["lambda"])
 
@@ -153,6 +165,7 @@ def main() -> None:
     )
     report = {
         "dataset": args.dataset,
+        "split_sizes": env.split_sizes(),
         "retained_candidates": len(ret_cfgs),
         "scales": scales,
         "serving_latency_ms": round(serving_ms, 3),
