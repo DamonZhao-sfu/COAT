@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "coat-artifact"
+version = "1.0.0"
+description = "COAT: Co-Optimizing Agent Trajectory Retrieval (VLDB Artifact)"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.11"
+dependencies = [
+    "torch>=2.4.0",
+    "botorch==0.17.2",
+    "gpytorch==1.15.2",
+    "numpy>=1.26.0",
+    "scipy>=1.13.0",
+    "scikit-learn>=1.5.0",
+    "lightgbm>=4.3.0",
+    "optuna>=4.2.1",
+    "smac==2.4.1",
+    "ConfigSpace==1.2.2",
+    "psycopg[binary]>=3.1.0,<4",
+    "httpx>=0.28.0,<1",
+    "matplotlib>=3.9.0,<4",
+]
+
+[project.optional-dependencies]
+serving = [
+    "vllm==0.23.0",
+    "pylate>=1.1.0",
+    "fastapi>=0.115.0",
+    "uvicorn>=0.32.0",
+    "pydantic>=2.8.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["coat*"]

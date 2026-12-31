@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.venv-baselines/
+results/
+models/
+data/raw/
+data/smoke/
+data/alfworld/
+data/scienceworld/
+data/webshop/
+*.pt
+*.npz
+*.log
+.DS_Store

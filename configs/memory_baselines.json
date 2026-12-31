@@ -1,0 +1,116 @@
+{
+  "baselines": [
+    {
+      "name": "NoMemory",
+      "store": "n/a",
+      "operators": [],
+      "default_k": 0,
+      "dynamic_selection": false,
+      "plan_optimization": "none",
+      "static": true
+    },
+    {
+      "name": "MemP",
+      "upstream_repo": "https://github.com/zjunlp/MemP",
+      "upstream_commit": "3066a1b",
+      "store": "Vector",
+      "operators": ["V"],
+      "default_k": 10,
+      "dist_threshold": 0.5,
+      "offline_proceduralization": true,
+      "dynamic_selection": false,
+      "plan_optimization": "none",
+      "static": true
+    },
+    {
+      "name": "ExpeL",
+      "upstream_repo": "https://github.com/LeapLabTHU/ExpeL",
+      "upstream_commit": "e41ec9a",
+      "store": "Vector",
+      "operators": ["V"],
+      "default_k": 8,
+      "offline_insight_extraction": true,
+      "max_rules": 15,
+      "filter_outcome": "success",
+      "per_benchmark": {
+        "alfworld": {"default_k": 8},
+        "scienceworld": {"default_k": 10},
+        "webshop": {"default_k": 10}
+      },
+      "dynamic_selection": false,
+      "plan_optimization": "none",
+      "static": true
+    },
+    {
+      "name": "A-MEM",
+      "upstream_repo": "https://github.com/WujiangXu/A-mem",
+      "upstream_commit": "f9a173d",
+      "store": "Vec+Graph",
+      "operators": ["V", "G"],
+      "k0": 4,
+      "default_k": 8,
+      "link_k": 5,
+      "link_threshold": 0.6,
+      "zettelkasten_links": true,
+      "per_benchmark": {
+        "alfworld": {"k0": 4, "default_k": 8},
+        "scienceworld": {"k0": 5, "default_k": 10},
+        "webshop": {"k0": 5, "default_k": 10}
+      },
+      "dynamic_selection": false,
+      "plan_optimization": "none",
+      "static": true
+    },
+    {
+      "name": "ExpHarness",
+      "upstream_repo": "https://github.com/ulab-uiuc/ExpHarness",
+      "upstream_commit": "9dd6b3f",
+      "store": "Vec+Graph",
+      "operators": ["V", "G", "R"],
+      "default_k": 3,
+      "ppr_iterations": 10,
+      "w_ucb": 0.5,
+      "dynamic_selection": true,
+      "plan_optimization": "single_obj",
+      "static": false
+    },
+    {
+      "name": "EXG",
+      "store": "Vec+Graph",
+      "operators": ["V", "G", "R"],
+      "default_k": 5,
+      "similar_k": 10,
+      "alpha_prompt": 0.8,
+      "per_benchmark": {
+        "alfworld": {"default_k": 3},
+        "scienceworld": {"default_k": 5},
+        "webshop": {"default_k": 5}
+      },
+      "dynamic_selection": false,
+      "plan_optimization": "none",
+      "static": true
+    },
+    {
+      "name": "G-Memory",
+      "upstream_repo": "https://github.com/bingreeky/GMemory",
+      "upstream_commit": "7b581c5",
+      "store": "Vec+Graph",
+      "operators": ["V", "G", "R", "LLM"],
+      "default_k": 10,
+      "seed_nodes": 8,
+      "hop": 2,
+      "insight_topk": 10,
+      "task_graph_k": 10,
+      "task_graph_threshold": 0.7,
+      "rerank": "llm",
+      "per_benchmark": {
+        "alfworld": {"default_k": 2, "seed_nodes": 3, "hop": 1},
+        "scienceworld": {"default_k": 10, "seed_nodes": 8, "hop": 2},
+        "webshop": {"default_k": 10, "seed_nodes": 8, "hop": 2}
+      },
+      "dynamic_selection": false,
+      "plan_optimization": "none",
+      "static": true
+    }
+  ]
+}

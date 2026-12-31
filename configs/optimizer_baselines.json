@@ -1,0 +1,10 @@
+{
+  "optimizers": [
+    {"name": "sobol", "surrogate": "None", "acquisition": "None", "pareto_guided": false, "noise_aware": false, "hv_guided": false, "latent_space": false},
+    {"name": "mo_tpe", "surrogate": "TPE", "acquisition": "Density Ratio", "pareto_guided": true, "noise_aware": false, "hv_guided": false, "latent_space": false},
+    {"name": "smac3", "surrogate": "RF", "acquisition": "ParEGO-EI", "pareto_guided": true, "noise_aware": false, "hv_guided": false, "latent_space": false},
+    {"name": "discrete_gp_parego", "surrogate": "GP", "acquisition": "qLogNParEGO", "pareto_guided": true, "noise_aware": true, "hv_guided": false, "latent_space": false},
+    {"name": "rag_pe", "surrogate": "GP", "acquisition": "LogNEHVI", "pareto_guided": true, "noise_aware": true, "hv_guided": true, "latent_space": false},
+    {"name": "coat", "surrogate": "Struct. GP", "acquisition": "qLogNEHVI", "pareto_guided": true, "noise_aware": true, "hv_guided": true, "latent_space": true}
+  ]
+}
